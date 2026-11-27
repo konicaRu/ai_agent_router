@@ -19,6 +19,10 @@ def canonical(path: str) -> Path:
     return candidate.resolve()
 
 
+def git_environment() -> dict[str, str]:
+    return {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+
+
 def resolve_workspace(path: str, allowed: dict[str, str]) -> Workspace:
     resolved = canonical(path)
     profiles = {}
@@ -30,9 +34,8 @@ def resolve_workspace(path: str, allowed: dict[str, str]) -> Workspace:
     if resolved not in profiles or not resolved.is_dir():
         raise ValueError("Workspace is unavailable or is not explicitly allowed.")
 
-    git_env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     result = subprocess.run(
-        ["git", "rev-parse", "--show-toplevel"], cwd=resolved, env=git_env,
+        ["git", "rev-parse", "--show-toplevel"], cwd=resolved, env=git_environment(),
         capture_output=True, encoding="utf-8", errors="replace", timeout=5, check=False,
     )
     if result.returncode or canonical(result.stdout.strip()) != resolved:

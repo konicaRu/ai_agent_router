@@ -3,21 +3,6 @@ import subprocess
 import sys
 
 import pytest
-import yaml
-
-
-@pytest.fixture
-def setup(tmp_path, monkeypatch):
-    projects = [tmp_path / name for name in ("one", "two", "other")]
-    for project in projects:
-        subprocess.run(["git", "init", "-q", str(project)], check=True)
-    config = tmp_path / "router.yaml"
-    config.write_text(yaml.safe_dump({
-        "workspaces": {str(projects[0]): "python", str(projects[1]): "sql"},
-        "rules": {"local": ["rename"], "codex": ["refactor"], "high_risk": ["deploy"]},
-    }), encoding="utf-8")
-    monkeypatch.setenv("AI_AGENT_ROUTER_DATA_DIR", str(tmp_path / "data"))
-    return projects, config
 
 
 def invoke(setup, command, task=None, *, project=0, extra=()):
@@ -92,3 +77,26 @@ def test_benchmark_uses_expected_routes(setup, tmp_path):
     result = invoke(setup, "benchmark", extra=("--cases", str(cases)))
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["passed"] == 1
+
+
+def test_execute_defaults_to_manual_handoff(setup):
+    result = invoke(setup, "execute", "refactor the parser")
+    assert result.returncode == 0, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "handoff"
+    assert payload["task"] == "refactor the parser"
+
+
+def test_execute_blocks_high_risk_handoff(setup):
+    result = invoke(setup, "execute", "deploy the build")
+    assert result.returncode == 2
+    assert json.loads(result.stdout)["status"] == "blocked"
+
+
+@pytest.mark.parametrize("task", ["fix it", "deploy the build"])
+def test_auto_execute_requests_diagnostics_for_blocked_or_unknown_tasks(setup, task):
+    result = invoke(setup, "execute", task, extra=("--via", "auto"))
+    assert result.returncode == 2, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["route"] == "diagnose"
+    assert payload["status"] == "needs_diagnostics"

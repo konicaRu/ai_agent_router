@@ -5,3 +5,13 @@ rules:
   local: [rename, typo, опечатка]
   codex: [refactor, архитектура]
   high_risk: [deploy, production, секрет, удалить таблицу]
+
+# Раскомментируйте для явного включения классификатора.
+# lmstudio:
+#   model: qwen2.5-14b-instruct-1m
+#   timeout_seconds: 5
+
+# Для явного вызова Kilo через execute --via kilo.
+# kilo:
+#   executable: 'C:\path\to\extension\bin\kilo.exe'
+#   model: openai/gpt-6.2-sol

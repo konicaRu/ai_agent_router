@@ -3,6 +3,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from .executor import KiloConfig
+
 NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Route = Literal["local", "codex", "diagnose"]
 Override = Literal["local", "codex"]
@@ -16,11 +18,20 @@ class Rules(BaseModel):
     high_risk: list[NonBlank] = Field(default_factory=list)
 
 
+class ClassifierConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    model: NonBlank
+    timeout_seconds: Annotated[float, Field(gt=0, le=5)] = 5.0
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     workspaces: dict[NonBlank, NonBlank]
     rules: Rules
+    lmstudio: ClassifierConfig | None = None
+    kilo: KiloConfig | None = None
 
 
 class Request(BaseModel):
@@ -32,6 +43,7 @@ class Request(BaseModel):
 class Decision(BaseModel):
     route: Route
     reason: str
+    needs_classifier: bool = Field(default=False, exclude=True)
 
 
 class BenchmarkCase(BaseModel):
@@ -61,4 +73,4 @@ def decide(request: Request, rules: Rules) -> Decision:
         return Decision(route="codex", reason="Matched a Codex rule.")
     if local:
         return Decision(route="local", reason="Matched a local rule.")
-    return Decision(route="diagnose", reason="No routing rule matched.")
+    return Decision(route="diagnose", reason="No routing rule matched.", needs_classifier=True)

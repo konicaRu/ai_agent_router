@@ -1,0 +1,14 @@
+/.venv/
+/.uv-cache/
+/.uv-python/
+/.pytest_cache/
+/.ruff_cache/
+__pycache__/
+*.egg-info/
+/debug.log
+/project-starter.md
+/.kilo/
+.env
+.env.*
+!.env.example
+*.sqlite3

@@ -1,0 +1,7 @@
+workspaces:
+  'C:\projects\demo-python': python
+  'C:\projects\demo-sql': sql
+rules:
+  local: [rename, typo, опечатка]
+  codex: [refactor, архитектура]
+  high_risk: [deploy, production, секрет, удалить таблицу]
